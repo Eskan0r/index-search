@@ -78,22 +78,3 @@ one row at a time. This limits live node objects to three.
 The format is persistent between invocations. It assumes one process accesses an
 index at a time and does not provide transactions or recovery after interrupted
 writes.
-
-## Submission
-
-After making the final checkpoint commit, confirm `git status --short` has no
-pending source or development-log changes. The rubric requires a ZIP containing
-the Git repository, including its `.git` directory, source, and development log.
-From this directory on Windows:
-
-```powershell
-& "$env:SystemRoot\System32\tar.exe" -a -cf ../index-search-submission.zip --exclude=./out .
-& "$env:SystemRoot\System32\tar.exe" -tf ../index-search-submission.zip
-```
-
-Confirm the listing includes `.git/`, `src/`, `tests/`, `README.md`, and
-`DEVLOG.md`. Keep the ZIP outside the repository. The archive command excludes
-compiled output and explicitly uses Windows tar, since Git's tar may not support
-ZIP creation. The assignment's reference implementation, `testing.sh`, and
-separate Git/Project Instructions PDF were not supplied, so those checks could
-not be performed.
