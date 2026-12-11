@@ -92,3 +92,52 @@ disk validation. The file format assumes a single accessing process and has no
 transaction/crash recovery, which is outside the supplied requirements. CSV
 loading, ordered traversal, and extraction remain for checkpoint 3. Work stops
 here for the user's second commit; Codex has not committed these changes.
+
+## Checkpoint 3: CSV operations and ordered traversal
+
+### Start: December 10, 2026, 7:11 PM CST
+
+Checkpoint 2 was committed by the user as `2c7ebf4`; the working tree was clean.
+This session will complete `load`, `print`, and `extract`, test all six commands
+through separate Java processes, and update the run/submission instructions.
+
+Traversal will retain only block IDs and cursor positions on its ancestor stack,
+reloading a node when needed instead of holding entire ancestor nodes. CSV load
+will stream one line at a time. Invalid CSV or duplicates will stop at the first
+error with a line number; earlier successful rows remain inserted, matching a
+sequence of insert commands. Extraction will use CREATE_NEW to protect existing
+files. No reference implementation or `testing.sh` was supplied.
+
+### End: December 10, 2026, 7:15 PM CST
+
+Completed streaming CSV load, ordered print, and extraction with atomic
+existing-file protection. CSV errors identify the row; earlier successful rows
+remain inserted. Traversal uses an iterative stack of block IDs and cursor
+positions, with one node loaded at a time and no retained ancestor nodes.
+
+Verification: all source and tests compile with `javac -Xlint:all` without
+warnings. The 27 storage checks and 1,082,776 B-tree assertions across 11,022
+insertions still pass. The new CLI suite passes 102 checks using separate Java
+processes. It loads 3,002 shuffled pairs with whitespace, CRLF, signed extremes,
+and zero values; compares complete ordered print/export output; and reloads the
+export into another index. It also covers empty trees/files, paths with spaces,
+CSV without a final newline, malformed rows, overflow, duplicates, missing files,
+invalid indexes, argument errors, exact exit codes, and overwrite protection.
+
+Reviewed the completed traversal's node reference lifetimes against the
+three-node limit. Only cursor metadata survives between iterations. As in
+checkpoint 2, this is source-level verification rather than heap profiling.
+
+Verified the documented ZIP command using a temporary archive: `.git/HEAD`,
+source, tests, README, and DEVLOG were present; `out/` was excluded. Removed the
+temporary archive afterward. Windows tar is explicitly selected because Git's
+tar is earlier on this machine's PATH and ZIP support differs. A final submission
+archive should be created after the user's last commit so it contains that
+commit. No instructor reference tests were available to run.
+
+Reflection: the round-trip tests confirm that persistence, traversal, and CSV
+operations work together across independent program invocations. The README now
+documents all commands, error/duplicate behavior, incremental load semantics,
+memory strategy, and submission packaging. All three planned implementation
+checkpoints are complete. Work stops for the user's final commit; Codex has not
+created any commits or a final submission ZIP.

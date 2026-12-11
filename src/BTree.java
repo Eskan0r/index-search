@@ -1,5 +1,7 @@
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 /** Disk-backed B-tree. No node cache or recursive stack of node objects. */
 final class BTree {
@@ -7,6 +9,50 @@ final class BTree {
 
     BTree(IndexFile file) {
         this.file = file;
+    }
+
+    @FunctionalInterface
+    interface PairConsumer {
+        void accept(long key, long value) throws IOException;
+    }
+
+    /** Ancestor cursors contain IDs and positions, never node objects. */
+    private static final class Cursor {
+        final long id;
+        final long parentId;
+        int event;
+
+        Cursor(long id, long parentId) {
+            this.id = id;
+            this.parentId = parentId;
+        }
+    }
+
+    void forEach(PairConsumer consumer) throws IOException {
+        if (file.rootId() == 0) return;
+        Deque<Cursor> stack = new ArrayDeque<>();
+        stack.push(new Cursor(file.rootId(), 0));
+        while (!stack.isEmpty()) {
+            Cursor cursor = stack.peek();
+            BTreeNode node = readNode(cursor.id, cursor.parentId);
+            if (node.isLeaf()) {
+                for (int i = 0; i < node.keyCount; i++) {
+                    consumer.accept(node.keys[i], node.values[i]);
+                }
+                stack.pop();
+            } else if (cursor.event > 2 * node.keyCount) {
+                stack.pop();
+            } else {
+                int event = cursor.event++;
+                int position = event / 2;
+                if (event % 2 == 0) {
+                    stack.push(new Cursor(node.children[position], node.id));
+                } else {
+                    consumer.accept(node.keys[position], node.values[position]);
+                }
+            }
+            node = null;
+        }
     }
 
     Long search(long key) throws IOException {
