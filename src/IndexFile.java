@@ -118,6 +118,27 @@ final class IndexFile implements AutoCloseable {
         writeBlock(node.id, block);
     }
 
+    /** Update only a moved child's parent field, without materializing a node. */
+    void changeParent(long id, long oldParentId, long newParentId) throws IOException {
+        checkNodeId(id);
+        checkNodeId(newParentId);
+        if (id == newParentId) throw invalid("node cannot be its own parent");
+        ByteBuffer fields = ByteBuffer.allocate(16).order(ByteOrder.BIG_ENDIAN);
+        long offset = id * BLOCK_SIZE;
+        while (fields.hasRemaining()) {
+            if (channel.read(fields, offset + fields.position()) < 0) {
+                throw invalid("truncated node header");
+            }
+        }
+        fields.flip();
+        if (fields.getLong() != id || fields.getLong() != oldParentId) {
+            throw invalid("incorrect moved child ID or parent in block " + id);
+        }
+        ByteBuffer parent = ByteBuffer.allocate(8).order(ByteOrder.BIG_ENDIAN);
+        parent.putLong(newParentId).flip();
+        while (parent.hasRemaining()) channel.write(parent, offset + 8 + parent.position());
+    }
+
     private void validateNode(BTreeNode node) throws IOException {
         if (node.parentId < 0 || node.parentId >= nextBlockId || node.parentId == node.id
                 || node.keyCount < 0 || node.keyCount > BTreeNode.MAX_KEYS) {
